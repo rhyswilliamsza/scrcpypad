@@ -42,7 +42,7 @@ struct MirrorView: View {
             switch mirror.phase {
             case .creatingDisplay: waiting("Starting display…")
             case .starting: waiting("Starting scrcpy…")
-            case .running where mirror.video.packets == 0: waiting("Waiting for picture…")
+            case .running where mirror.video.packets == 0: waiting("Waiting for picture…", tip: "Unlock the phone to see the picture.")
             case .running: EmptyView()
             case .ended(let reason):
                 ContentUnavailableView {
@@ -57,10 +57,11 @@ struct MirrorView: View {
         }
     }
 
-    private func waiting(_ text: String) -> some View {
+    private func waiting(_ text: String, tip: String? = nil) -> some View {
         VStack(spacing: 16) {
             ProgressView().controlSize(.large)
             Text(text)
+            if let tip { Label(tip, systemImage: "lock.open").font(.headline) }
         }
         .padding(24)
         .background(.black.opacity(0.7), in: .rect(cornerRadius: 16))
