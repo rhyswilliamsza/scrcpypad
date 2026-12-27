@@ -1,0 +1,50 @@
+# Team ID
+Config/Local.xcconfig
+
+# Signing
+*.mobileprovision
+*.p12
+*.cer
+*.pem
+
+# Xcode - keep xcshareddata, the build needs it
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+
+# Build
+DerivedData/
+build/
+.build/
+.swiftpm/
+*.ipa
+*.dSYM/
+*.dSYM.zip
+*.xcresult/
+*.xcarchive/
+*.profraw
+*.profdata
+/Tools/fakeadbd/fakeadbd
+
+# Editors
+.vscode/
+.idea/
+*.code-workspace
+*.iml
+.zed/
+.nova/
+*.sublime-*
+*.swp
+*.swo
+*~
+
+# macOS
+.DS_Store
+._*
+
+# Temporary
+*.log
+*.tmp
+.env
+.env.*

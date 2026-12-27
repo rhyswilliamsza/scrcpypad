@@ -1,0 +1,4 @@
+PRODUCT_BUNDLE_IDENTIFIER = za.co.rhyswilliams.ScrcpyPad
+
+// Put your DEVELOPMENT_TEAM here. Git ignores this file.
+#include? "Local.xcconfig"
