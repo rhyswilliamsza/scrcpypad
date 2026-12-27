@@ -30,6 +30,9 @@ final class ClipboardSync {
         input.send([.setClipboard(text, paste: false)])
     }
 
+    /// The app replaced the clipboard of the phone with this text.
+    func didPaste(_ text: String) { lastText = text }
+
     func receive(_ text: String) {
         guard !text.isEmpty, text != lastText else { return }
         lastText = text

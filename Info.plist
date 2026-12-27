@@ -10,6 +10,11 @@
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>ScrcpyPad connects to your phone on this network.</string>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+	</dict>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 </dict>

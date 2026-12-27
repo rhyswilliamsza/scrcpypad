@@ -237,6 +237,7 @@ public actor ADBConnection {
             try await withTaskCancellationHandler {
                 try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
                     if Task.isCancelled {
+                        abandon(id)
                         continuation.resume(throwing: CancellationError())
                     } else {
                         state.openWaiter = continuation
@@ -247,7 +248,6 @@ public actor ADBConnection {
             }
         } catch {
             streams[id] = nil
-            if error is CancellationError { abandoned.insert(id) }
             throw error as? ADBError == .streamClosed ? ADBError.serviceRefused(service) : error
         }
         return ADBStream(connection: self, id: id)
@@ -256,7 +256,14 @@ public actor ADBConnection {
     private func cancelOpen(_ id: UInt32) {
         guard let state = streams[id], let waiter = state.openWaiter else { return }
         state.openWaiter = nil
+        abandon(id)
         waiter.resume(throwing: CancellationError())
+    }
+
+    /// Do this before `open` continues, because the device can answer first.
+    private func abandon(_ id: UInt32) {
+        streams[id] = nil
+        abandoned.insert(id)
     }
 
     func read(_ id: UInt32) async throws -> Data? {

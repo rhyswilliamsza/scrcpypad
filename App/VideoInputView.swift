@@ -18,7 +18,15 @@ struct VideoInputView: UIViewRepresentable {
 }
 
 final class VideoInputUIView: UIView, UIKeyInput {
-    var input: MirrorInput?
+    var input: MirrorInput? {
+        didSet {
+            guard input !== oldValue else { return }
+            // The new server does not know the earlier touches.
+            mouse = MouseState()
+            mouseTouch = nil
+            fingers = [:]
+        }
+    }
     var videoSize: (width: Int, height: Int) = (0, 0)
     var onKeyboardHidden: () -> Void = {}
 
@@ -34,6 +42,8 @@ final class VideoInputUIView: UIView, UIKeyInput {
     private var fingers: [UITouch: UInt64] = [:]
     private var nextFinger: UInt64 = 0
     private var mouse = MouseState()
+    /// Nil if the press started outside the video.
+    private var mouseTouch: UITouch?
     private var glide: Glide?
 
     /// Wheel notches for each point. Android scrolls 64 dp for each notch, and 1 dp is 1 point.
@@ -102,7 +112,9 @@ final class VideoInputUIView: UIView, UIKeyInput {
             let point = touch.location(in: self)
             let position = geometry.position(of: point)
             if touch.type == .indirectPointer {
-                if action == .down, !geometry.contains(point) { continue }
+                if action == .down, geometry.contains(point) { mouseTouch = touch }
+                guard touch === mouseTouch else { continue }
+                if action == .up { mouseTouch = nil }
                 let buttons = action == .up ? [] : MouseButtons(rawValue: UInt32(truncatingIfNeeded: event?.buttonMask.rawValue ?? 1))
                 messages += mouse.update(buttons, isShiftDown: event?.modifierFlags.contains(.shift) ?? false, at: position)
             } else if action == .down {
@@ -161,7 +173,7 @@ final class VideoInputUIView: UIView, UIKeyInput {
 
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
         let rest = presses.filter { press in
-            guard let key = press.key, let input else { return true }
+            guard let key = press.key, let input, input.usesHardwareKeyboard else { return true }
             input.press(key.keyCode.rawValue, capsLock: key.modifierFlags.contains(.alphaShift))
             return false
         }
@@ -201,7 +213,7 @@ final class VideoInputUIView: UIView, UIKeyInput {
     }
 
     var hasText: Bool { true }
-    func insertText(_ text: String) { input?.send(ControlMessage.typing(text)) }
+    func insertText(_ text: String) { input?.type(text) }
     func deleteBackward() { input?.tap(.delete) }
 
     // Android corrects the text, and can type only straight quotation marks.

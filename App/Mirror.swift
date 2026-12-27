@@ -84,6 +84,7 @@ final class Mirror {
     private func play(_ session: ScrcpySession) async -> String {
         deviceName = session.deviceName
         input = session.input.map(MirrorInput.init)
+        input?.onPaste = { [clipboard] in clipboard.didPaste($0) }
         defer { input = nil }
         phase = .running
 

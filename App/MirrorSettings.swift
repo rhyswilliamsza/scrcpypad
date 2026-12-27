@@ -13,6 +13,8 @@ struct MirrorSettings: Codable, Equatable {
     var audioCodec = AudioCodec.opus
     var syncsClipboard = true
     var keepsDeviceAwake = true
+    /// Some phones do not permit the virtual keyboard device, and the server then stops.
+    var usesHardwareKeyboard = true
     /// These change phone settings - off by default.
     var staysAwakeWhileCharging = false
     var extendsScreenTimeout = false
@@ -118,6 +120,13 @@ struct SettingsView: View {
                     Text("Clipboard")
                 } footer: {
                     Text("To stop the iPadOS prompt, set “Paste from Other Apps” to “Allow”.")
+                }
+                Section {
+                    Toggle("Connect to Phone", isOn: $settings.usesHardwareKeyboard)
+                } header: {
+                    Text("Hardware Keyboard")
+                } footer: {
+                    Text("If the mirror stops when a keyboard is connected, turn this off. You can then only type text.")
                 }
                 Section {
                 } footer: {

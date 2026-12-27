@@ -8,6 +8,9 @@ final class MirrorInput {
     private let queue: InputQueue
     private var keyboard = HIDKeyboard()
     private var hasKeyboard = false
+    let usesHardwareKeyboard = MirrorSettings.load().usesHardwareKeyboard
+    /// Called with the new clipboard text of the phone.
+    var onPaste: (String) -> Void = { _ in }
     private var observers: [Task<Void, Never>] = []
 
     init(_ queue: InputQueue) {
@@ -46,6 +49,12 @@ final class MirrorInput {
     func appSwitch() { tap(.appSwitch) }
     func tap(_ key: ControlMessage.Key) { send([.key(.down, key), .key(.up, key)]) }
 
+    func type(_ text: String) {
+        let messages = ControlMessage.typing(text)
+        for case .setClipboard(let text, _) in messages { onPaste(text) }
+        send(messages)
+    }
+
     // MARK: Hardware keyboard
 
     func press(_ usage: Int, capsLock: Bool) {
@@ -57,7 +66,7 @@ final class MirrorInput {
     func releaseAllKeys() { send(keyboard.releaseAll()) }
 
     private func connectKeyboard() {
-        guard !hasKeyboard else { return }
+        guard usesHardwareKeyboard, !hasKeyboard else { return }
         hasKeyboard = true
         keyboard = HIDKeyboard()
         send([HIDKeyboard.create])

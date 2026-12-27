@@ -103,8 +103,13 @@ final class AppModel {
     }
 
     private func updateDevices() {
-        devices = discovered.map { Device(source: .discovered($0)) }
+        let listed = discovered.map { Device(source: .discovered($0)) }
             + manual.map { Device(source: .manual(host: $0.host, port: $0.port)) }
+        // The mirror closes if its device goes away, so keep a device that is in use.
+        let inUse = devices.filter { device in
+            sessions[device.id]?.isInUse == true && !listed.contains { $0.id == device.id }
+        }
+        devices = listed + inUse
     }
 
     func name(of device: Device) -> String { modelNames[device.id] ?? device.fallbackName }

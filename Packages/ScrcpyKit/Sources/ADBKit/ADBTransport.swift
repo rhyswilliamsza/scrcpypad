@@ -127,8 +127,12 @@ final class NetworkTransport: ADBTransport {
 
     private static func map(_ error: NWError) -> ADBError {
         switch error {
-        case .tls:
+        case .tls(errSSLPeerBadCert), .tls(errSSLPeerUnsupportedCert), .tls(errSSLPeerCertRevoked),
+            .tls(errSSLPeerCertExpired), .tls(errSSLPeerCertUnknown), .tls(errSSLPeerUnknownCA),
+            .tls(errSSLPeerAccessDenied):
             .notPaired
+        case .tls:
+            .connectionClosed
         case .posix(.ECONNRESET), .posix(.ENOTCONN), .posix(.EPIPE), .posix(.ECANCELED), .posix(.ENODATA):
             .connectionClosed
         case .posix(.ETIMEDOUT):

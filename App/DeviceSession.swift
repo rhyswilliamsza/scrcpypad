@@ -50,6 +50,10 @@ final class DeviceSession {
         self.onConnect = onConnect
     }
 
+    var isInUse: Bool {
+        if case .disconnected = phase { mirror != nil } else { true }
+    }
+
     var isRunningCommand: Bool { commandTask != nil }
 
     // MARK: Connection
@@ -84,6 +88,7 @@ final class DeviceSession {
         connectTask = Task {
             let delays = isReconnect ? Self.retryDelays : [.zero]
             var failure = ADBError.connectionClosed
+            var retriedPairing = false
             for delay in delays {
                 do {
                     try await Task.sleep(for: delay)
@@ -100,6 +105,11 @@ final class DeviceSession {
                 } catch {
                     if Task.isCancelled { return }
                     failure = error as? ADBError ?? .connectionFailed(error.localizedDescription)
+                    // A lost network can look the same as a missing pairing. Try one more time.
+                    if isReconnect, failure == .notPaired, !retriedPairing {
+                        retriedPairing = true
+                        continue
+                    }
                     // A retry cannot correct these errors.
                     if [.notPaired, .notAuthorized, .localNetworkDenied].contains(failure) { break }
                 }

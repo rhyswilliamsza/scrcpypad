@@ -35,15 +35,21 @@ public final class ScrcpySession: Sendable {
     private let sockets: [ADBStream]
     private let server: ServerProcess
 
-    /// Different from the name that scrcpy on a computer uses. The server deletes the file after it
-    /// starts.
-    static let serverPath = "/data/local/tmp/scrcpypad-server.jar"
+    /// Different for each use, because a server deletes its file when it ends, which can be after the
+    /// next one starts.
+    static func serverPath(_ id: String) -> String { "/data/local/tmp/scrcpypad-server-\(id).jar" }
 
     public static func start(
         on connection: ADBConnection, options: ServerOptions, timeout: Duration = .seconds(10)
     ) async throws -> ScrcpySession {
-        try await connection.push(try bundledServer(), to: serverPath)
         let id = ServerOptions.randomConnectionID()
+        let serverPath = serverPath(String(id, radix: 16))
+        do {
+            try await connection.push(try bundledServer(), to: serverPath)
+        } catch {
+            removeServer(serverPath, on: connection)
+            throw error
+        }
         let server = ServerProcess(connection, command: options.command(serverPath: serverPath, connectionID: id))
         do {
             return try await ScrcpySession(
@@ -51,8 +57,15 @@ public final class ScrcpySession: Sendable {
                 service: "localabstract:" + ServerOptions.socketName(connectionID: id), timeout: timeout)
         } catch {
             server.kill()
+            removeServer(serverPath, on: connection)
             throw error
         }
+    }
+
+    /// Unstructured, because it must run after a cancel. Waits, because the cleanup of the server can
+    /// still need the file.
+    private static func removeServer(_ path: String, on connection: ADBConnection) {
+        Task { _ = try? await connection.shell("sleep 5; rm -f \(path)") }
     }
 
     private init(
