@@ -40,7 +40,7 @@ struct DeviceView: View {
                 waiting("Tap “Allow” on the phone.")
             case .disconnected(let error):
                 ContentUnavailableView {
-                    Label(error == nil ? "Not Connected" : "Connection Failed", systemImage: "candybarphone")
+                    Label("Not Connected", systemImage: "candybarphone")
                 } description: {
                     if let error { Text(error.localizedDescription) }
                 } actions: {
@@ -64,9 +64,6 @@ struct DeviceView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if case .connected = session.phase {
-                Button("Mirror", systemImage: "rectangle.on.rectangle") {
-                    session.startMirroring()
-                }
                 Toggle("Terminal", systemImage: "terminal", isOn: $showsTerminal)
                 Button("Disconnect") { session.disconnect() }
             }

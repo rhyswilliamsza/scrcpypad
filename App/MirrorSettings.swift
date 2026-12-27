@@ -75,62 +75,38 @@ struct SettingsView: View {
                         Text("H.265").tag(VideoCodec.h265)
                     }
                     Toggle("Space for Home Bar", isOn: $settings.leavesRoomForHomeBar)
-                    OptionLabel("Virtual Display (Always On)", changes: "Simulate secondary displays")
                 } header: {
                     Text("Picture")
-                } footer: {
-                    Text("If the picture is not smooth, decrease the resolution or bit rate.")
                 }
                 Section {
-                    Toggle("Play on iPad", isOn: $settings.playsAudio)
-                    if settings.playsAudio {
-                        Picker("Codec", selection: $settings.audioCodec) {
-                            Text("Opus").tag(AudioCodec.opus)
-                            Text("AAC").tag(AudioCodec.aac)
-                        }
+                    Toggle("Play on iPad Only", isOn: $settings.playsAudio)
+                    Picker("Codec", selection: $settings.audioCodec) {
+                        Text("Opus").tag(AudioCodec.opus)
+                        Text("AAC").tag(AudioCodec.aac)
                     }
+                    .disabled(!settings.playsAudio)
                 } header: {
                     Text("Sound")
-                } footer: {
-                    Text("The phone is then silent. Android 11 or later.")
                 }
                 Section {
-                    Toggle(isOn: $settings.keepsDeviceAwake) {
-                        OptionLabel("While Mirroring", "No change to phone settings")
-                    }
-                    Toggle(isOn: $settings.staysAwakeWhileCharging) {
-                        OptionLabel("While Charging", changes: "Stay awake")
-                    }
-                    Toggle(isOn: $settings.extendsScreenTimeout) {
-                        OptionLabel("2-Hour Screen Timeout", changes: "Screen timeout")
-                    }
+                    Toggle("While Mirroring", isOn: $settings.keepsDeviceAwake)
+                    Toggle("While Charging", isOn: $settings.staysAwakeWhileCharging)
+                    Toggle("2-Hour Screen Timeout", isOn: $settings.extendsScreenTimeout)
                 } header: {
                     Text("Keep Phone Awake")
                 } footer: {
-                    Text("The app restores changed settings when the mirror stops. If the phone restarts first, check them.")
+                    Text("The last two change phone settings until the mirror stops.")
                 }
                 Section {
-                    Toggle("Sync with Phone", isOn: $settings.syncsClipboard)
-                    if settings.syncsClipboard {
-                        Button("Open Settings") {
-                            UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!)
-                        }
+                    Toggle("Sync Clipboard", isOn: $settings.syncsClipboard)
+                    // The setting is "Paste from Other Apps".
+                    Button("Allow Pasting in Settings") {
+                        UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!)
                     }
-                } header: {
-                    Text("Clipboard")
-                } footer: {
-                    Text("To stop the iPadOS prompt, set “Paste from Other Apps” to “Allow”.")
+                    .disabled(!settings.syncsClipboard)
                 }
                 Section {
-                    Toggle("Connect to Phone", isOn: $settings.usesHardwareKeyboard)
-                } header: {
-                    Text("Hardware Keyboard")
-                } footer: {
-                    Text("If the mirror stops when a keyboard is connected, turn this off. You can then only type text.")
-                }
-                Section {
-                } footer: {
-                    Text("Changes apply at the next start.")
+                    Toggle("Hardware Keyboard", isOn: $settings.usesHardwareKeyboard)
                 }
             }
             .navigationTitle("Mirroring")
@@ -140,31 +116,5 @@ struct SettingsView: View {
             }
         }
         .onChange(of: settings) { settings.save() }
-    }
-}
-
-/// An orange line shows that an option changes a phone setting.
-private struct OptionLabel: View {
-    private let title: String
-    private let detail: Text
-
-    init(_ title: String, _ detail: String) {
-        self.title = title
-        self.detail = Text(detail).foregroundStyle(.secondary)
-    }
-
-    init(_ title: String, changes phoneSetting: String) {
-        self.title = title
-        // A `Label` has a different layout in a `Toggle`.
-        detail = Text("\(Image(systemName: "exclamationmark.triangle.fill")) Changes phone setting “\(phoneSetting)”")
-            .foregroundStyle(.orange)
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title)
-            detail.font(.footnote)
-        }
-        .accessibilityElement(children: .combine)
     }
 }

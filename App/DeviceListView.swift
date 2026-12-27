@@ -20,13 +20,6 @@ struct DeviceListView: View {
                         }
                     }
                 }
-                if !model.pairingServices.isEmpty {
-                    Section {
-                        Button("Enter Pairing Code", systemImage: "lock.open") { isPairing = true }
-                    } footer: {
-                        Text("A phone shows a pairing code.")
-                    }
-                }
                 Section {
                     ForEach(model.devices) { device in
                         DeviceRow(device: device).tag(device.id)
@@ -39,6 +32,12 @@ struct DeviceListView: View {
                 } footer: {
                     if model.devices.isEmpty {
                         Text("On the phone, turn on Wireless debugging in Developer options.")
+                    }
+                }
+                // Last, because it comes and goes and must not move the phones.
+                if !model.pairingServices.isEmpty {
+                    Section {
+                        Button("Enter Pairing Code", systemImage: "lock.open") { isPairing = true }
                     }
                 }
             }
@@ -55,8 +54,7 @@ struct DeviceListView: View {
                 DeviceView(name: model.name(of: device), session: model.session(for: device)) { isPairing = true }
                     .id(device.id)
             } else {
-                ContentUnavailableView(
-                    "No Phone Selected", systemImage: "candybarphone", description: Text("Select a phone."))
+                ContentUnavailableView("No Phone Selected", systemImage: "candybarphone")
             }
         }
         .sheet(isPresented: $isPairing) { PairingView() }
@@ -82,21 +80,23 @@ private struct DeviceRow: View {
     let device: Device
 
     var body: some View {
-        VStack(alignment: .leading) {
-            Text(model.name(of: device))
-            Text(status).font(.subheadline).foregroundStyle(.secondary)
+        // One line, so the row keeps its height when the status changes.
+        HStack {
+            Text(model.name(of: device)).truncationMode(.middle)
+            Spacer()
+            if let status { Text(status).foregroundStyle(.secondary).layoutPriority(1) }
         }
+        .lineLimit(1)
+        .accessibilityElement(children: .combine)
     }
 
-    private var status: String {
+    /// Nothing for a phone in its usual state.
+    private var status: String? {
         switch model.existingSession(for: device.id)?.phase {
         case .connected: "Connected"
         case .connecting, .reconnecting, .awaitingApproval: "Connecting…"
         case .disconnected, nil:
-            switch device.source {
-            case .discovered(let service): service.kind == .legacy ? "Nearby, not encrypted" : "Nearby"
-            case .manual: "Added by address"
-            }
+            if case .discovered(let service) = device.source, service.kind == .legacy { "Not encrypted" } else { nil }
         }
     }
 }

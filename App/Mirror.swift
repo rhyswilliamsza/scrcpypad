@@ -8,7 +8,6 @@ import ScrcpySession
 @MainActor @Observable
 final class Mirror {
     enum Phase: Equatable {
-        case creatingDisplay
         case starting
         case running
         case ended(String?)
@@ -23,7 +22,7 @@ final class Mirror {
         var bytes = 0
     }
 
-    private(set) var phase = Phase.creatingDisplay
+    private(set) var phase = Phase.starting
     private(set) var deviceName = ""
     private(set) var video = Stats()
     private(set) var audio = Stats()
@@ -62,7 +61,6 @@ final class Mirror {
     private func run(_ connection: ADBConnection) async {
         do {
             let display = try await VirtualDisplay.create(on: connection, size: displaySize)
-            phase = .starting
             var options = options
             options.displayID = display.id
             let result: Result<String, any Error>

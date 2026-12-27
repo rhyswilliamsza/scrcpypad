@@ -40,9 +40,9 @@ struct MirrorView: View {
             waiting("Reconnecting…")
         } else {
             switch mirror.phase {
-            case .creatingDisplay: waiting("Starting display…")
-            case .starting: waiting("Starting scrcpy…")
-            case .running where mirror.video.packets == 0: waiting("Waiting for picture…", tip: "Unlock the phone to see the picture.")
+            case .starting,
+                .running where mirror.video.packets == 0:
+                waiting("Starting…", tip: "Unlock the phone to see the picture.")
             case .running: EmptyView()
             case .ended(let reason):
                 ContentUnavailableView {
@@ -68,26 +68,34 @@ struct MirrorView: View {
     }
 
     private var toolbar: some View {
-        Group {
+        VStack(spacing: 8) {
             if showsToolbar {
                 HStack(spacing: 4) {
                     button("Stop Mirroring", "xmark", action: onClose)
-                    if let input = mirror.input {
-                        Divider().frame(height: 24)
-                        button("Back", "chevron.backward", action: input.back)
-                        button("Home", "circle", action: input.home)
-                        button("Recent Apps", "square.on.square", action: input.appSwitch)
+                    Divider().frame(height: 24)
+                    Group {
+                        button("Back", "chevron.backward") { mirror.input?.back() }
+                        button("Home", "circle") { mirror.input?.home() }
+                        button("Recent Apps", "square.on.square") { mirror.input?.appSwitch() }
                         button("Keyboard", showsKeyboard ? "keyboard.chevron.compact.down" : "keyboard") { showsKeyboard.toggle() }
-                        Divider().frame(height: 24)
                     }
-                    if let fittingSize, fittingSize != mirror.displaySize {
-                        button("Fit to Screen", "arrow.up.left.and.arrow.down.right") { onRefit(fittingSize) }
-                    }
+                    .disabled(mirror.input == nil)
+                    Divider().frame(height: 24)
                     button("Statistics", "chart.bar") { showsStats.toggle() }
                     button("Hide Toolbar", "chevron.up") { withAnimation { showsToolbar = false } }
                 }
                 .padding(4)
                 .background(.regularMaterial, in: .capsule)
+                // Below the toolbar, so its buttons do not move.
+                if let fittingSize, fittingSize != mirror.displaySize {
+                    Button { onRefit(fittingSize) } label: {
+                        Label("Fit to Screen", systemImage: "arrow.up.left.and.arrow.down.right")
+                            .padding(.horizontal, 16)
+                            .frame(height: 44)
+                            .background(.regularMaterial, in: .capsule)
+                            .contentShape(.capsule)
+                    }
+                }
             } else {
                 Button { withAnimation { showsToolbar = true } } label: {
                     Capsule().fill(.white.opacity(0.5)).frame(width: 48, height: 5)
