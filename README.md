@@ -1,10 +1,10 @@
 # ScrcpyPad
 
-Mirror and control an Android phone from an iPad, over Wi-Fi. Uses [scrcpy](https://github.com/Genymobile/scrcpy).
+Mirror and control an Android phone from an iPad or a Mac, over Wi-Fi. Uses [scrcpy](https://github.com/Genymobile/scrcpy).
 
 ## Install
 
-You need Xcode and iPadOS 18 or later.
+You need Xcode, and iPadOS 18 or macOS 15 or later.
 
 1. Create `Config/Local.xcconfig`:
 
@@ -13,7 +13,7 @@ You need Xcode and iPadOS 18 or later.
    PRODUCT_BUNDLE_IDENTIFIER = com.example.ScrcpyPad
    ```
 
-2. Open `ScrcpyPad.xcodeproj` and run it on the iPad.
+2. Open `ScrcpyPad.xcodeproj` and run it on the iPad, or on **My Mac (Mac Catalyst)**.
 
 With a free Apple account, the app stops after 7 days. Run it again from Xcode.
 

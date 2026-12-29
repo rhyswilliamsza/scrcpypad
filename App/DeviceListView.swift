@@ -16,18 +16,15 @@ struct DeviceListView: View {
                     Section {
                         Text(ADBError.localNetworkDenied.localizedDescription)
                         Button("Open Settings") {
-                            UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!)
+                            Platform.openPrivacySettings()
                         }
                     }
                 }
                 Section {
                     ForEach(model.devices) { device in
                         DeviceRow(device: device).tag(device.id)
-                            .swipeActions {
-                                if model.isManual(device) {
-                                    Button("Remove", role: .destructive) { model.remove(device) }
-                                }
-                            }
+                            .swipeActions { removeButton(device) }
+                            .contextMenu { removeButton(device) }
                     }
                 } footer: {
                     if model.devices.isEmpty {
@@ -42,6 +39,7 @@ struct DeviceListView: View {
                 }
             }
             .navigationTitle("Phones")
+            .toolbar(hidesToolbar ? .hidden : .automatic, for: .navigationBar)
             .toolbar {
                 Button("Settings", systemImage: "gearshape") { isShowingSettings = true }
                 Menu("Add Phone", systemImage: "plus") {
@@ -53,11 +51,15 @@ struct DeviceListView: View {
             if let device = model.devices.first(where: { $0.id == model.selection }) {
                 DeviceView(name: model.name(of: device), session: model.session(for: device)) { isPairing = true }
                     .id(device.id)
+                    .toolbar(hidesToolbar ? .hidden : .automatic, for: .navigationBar)
             } else {
                 ContentUnavailableView("No Phone Selected", systemImage: "candybarphone")
             }
         }
-        .sheet(isPresented: $isPairing) { PairingView() }
+        .sheet(isPresented: $isPairing) {
+            // On a Mac, the sheet does not get the model from this view.
+            PairingView().environment(model)
+        }
         .sheet(isPresented: $isShowingSettings) { SettingsView() }
         .alert("Connect by Address", isPresented: $isAdding) {
             TextField("192.168.1.20:5555", text: $newAddress)
@@ -71,6 +73,18 @@ struct DeviceListView: View {
             .disabled(Address(newAddress, defaultPort: 5555) == nil)
         } message: {
             Text("Use this if the phone is not in the list.")
+        }
+    }
+
+    /// On a Mac, the toolbar stays above the mirror, also in full screen.
+    private var hidesToolbar: Bool {
+        guard Platform.isMac, let selection = model.selection else { return false }
+        return model.existingSession(for: selection)?.mirror != nil
+    }
+
+    @ViewBuilder private func removeButton(_ device: Device) -> some View {
+        if model.isManual(device) {
+            Button("Remove", role: .destructive) { model.remove(device) }
         }
     }
 }

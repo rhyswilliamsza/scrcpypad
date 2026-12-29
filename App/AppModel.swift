@@ -86,7 +86,7 @@ final class AppModel {
 
     func key() throws -> ADBKey {
         if let loadedKey { return loadedKey }
-        let key = try KeychainKeyStore(tag: "ScrcpyPad.adb-key").loadOrCreate(comment: "ScrcpyPad@\(UIDevice.current.model)")
+        let key = try KeychainKeyStore(tag: "ScrcpyPad.adb-key").loadOrCreate(comment: "ScrcpyPad@\(Platform.deviceName)")
         loadedKey = key
         return key
     }

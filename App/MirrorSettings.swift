@@ -74,12 +74,12 @@ struct SettingsView: View {
                         Text("H.264").tag(VideoCodec.h264)
                         Text("H.265").tag(VideoCodec.h265)
                     }
-                    Toggle("Space for Home Bar", isOn: $settings.leavesRoomForHomeBar)
+                    if !Platform.isMac { Toggle("Space for Home Bar", isOn: $settings.leavesRoomForHomeBar) }
                 } header: {
                     Text("Picture")
                 }
                 Section {
-                    Toggle("Play on iPad Only", isOn: $settings.playsAudio)
+                    Toggle(Platform.isMac ? "Play on Mac Only" : "Play on iPad Only", isOn: $settings.playsAudio)
                     Picker("Codec", selection: $settings.audioCodec) {
                         Text("Opus").tag(AudioCodec.opus)
                         Text("AAC").tag(AudioCodec.aac)
@@ -99,11 +99,11 @@ struct SettingsView: View {
                 }
                 Section {
                     Toggle("Sync Clipboard", isOn: $settings.syncsClipboard)
-                    // The setting is "Paste from Other Apps".
-                    Button("Allow Pasting in Settings") {
-                        UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!)
+                    if !Platform.isMac {
+                        // The setting is "Paste from Other Apps".
+                        Button("Allow Pasting in Settings") { Platform.openPrivacySettings() }
+                            .disabled(!settings.syncsClipboard)
                     }
-                    .disabled(!settings.syncsClipboard)
                 }
                 Section {
                     Toggle("Hardware Keyboard", isOn: $settings.usesHardwareKeyboard)

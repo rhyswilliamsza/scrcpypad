@@ -1,4 +1,5 @@
 import AVFoundation
+import CoreAudio
 
 #if os(iOS)
     import UIKit

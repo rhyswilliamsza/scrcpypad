@@ -14,13 +14,24 @@ struct MirrorView: View {
     @State private var showsStats = false
     @State private var showsKeyboard = false
 
+    private var videoEdges: Edge.Set {
+        // The title bar of a Mac window gets the clicks at the top.
+        if Platform.isMac { return [] }
+        return settings.leavesRoomForHomeBar ? [.top, .horizontal] : .all
+    }
+
+    private struct Refit: Equatable {
+        var size: DisplaySize?
+        var isReconnecting: Bool
+    }
+
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
             // Stays away from the keyboard and the Home bar. A touch near the Home bar shows it
             // again.
             VideoInputView(mirror: mirror, showsKeyboard: $showsKeyboard)
-                .ignoresSafeArea(.container, edges: settings.leavesRoomForHomeBar ? [.top, .horizontal] : .all)
+                .ignoresSafeArea(.container, edges: videoEdges)
             status
         }
         .overlay(alignment: .top) { toolbar.padding(.top, 8) }
@@ -31,6 +42,13 @@ struct MirrorView: View {
         // Android gets the first swipe from an edge.
         .defersSystemGestures(on: settings.leavesRoomForHomeBar ? [.top, .horizontal] : .all)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { _ in fittingSize = DisplaySize.fitting(settings) }
+        .task(id: Refit(size: fittingSize, isReconnecting: isReconnecting)) {
+            guard Platform.isMac, !isReconnecting, let fittingSize else { return }
+            // Each new size restarts the mirror, so wait until the window keeps its size.
+            guard (try? await Task.sleep(for: .milliseconds(700))) != nil, fittingSize != mirror.displaySize else { return }
+            if case .ended = mirror.phase { return }
+            onRefit(fittingSize)
+        }
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
     }
@@ -77,7 +95,9 @@ struct MirrorView: View {
                         button("Back", "chevron.backward") { mirror.input?.back() }
                         button("Home", "circle") { mirror.input?.home() }
                         button("Recent Apps", "square.on.square") { mirror.input?.appSwitch() }
-                        button("Keyboard", showsKeyboard ? "keyboard.chevron.compact.down" : "keyboard") { showsKeyboard.toggle() }
+                        if !Platform.isMac {
+                            button("Keyboard", showsKeyboard ? "keyboard.chevron.compact.down" : "keyboard") { showsKeyboard.toggle() }
+                        }
                     }
                     .disabled(mirror.input == nil)
                     Divider().frame(height: 24)
@@ -87,7 +107,7 @@ struct MirrorView: View {
                 .padding(4)
                 .background(.regularMaterial, in: .capsule)
                 // Below the toolbar, so its buttons do not move.
-                if let fittingSize, fittingSize != mirror.displaySize {
+                if !Platform.isMac, let fittingSize, fittingSize != mirror.displaySize {
                     Button { onRefit(fittingSize) } label: {
                         Label("Fit to Screen", systemImage: "arrow.up.left.and.arrow.down.right")
                             .padding(.horizontal, 16)
@@ -135,6 +155,12 @@ extension DisplaySize {
         guard let scene = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first,
             let window = scene.keyWindow ?? scene.windows.first
         else { return nil }
+        if Platform.isMac {
+            let (area, scale) = (window.bounds.inset(by: window.safeAreaInsets), scene.traitCollection.displayScale)
+            return DisplaySize(
+                screenWidth: Int((area.width * scale).rounded()), height: Int((area.height * scale).rounded()),
+                points: area.width, longestSide: settings.longestSide)
+        }
         // `nativeBounds` is in physical pixels. "More Space" changes `bounds`.
         let (native, screen) = (scene.screen.nativeBounds, scene.screen.bounds)
         let pixelsPerPoint = max(native.width, native.height) / max(screen.width, screen.height)

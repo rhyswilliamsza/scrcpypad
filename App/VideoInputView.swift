@@ -70,6 +70,8 @@ final class VideoInputUIView: UIView, UIKeyInput {
             self, selector: #selector(willResignActive), name: UIApplication.willResignActiveNotification, object: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(didBecomeActive), name: UIApplication.didBecomeActiveNotification, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(willResignActive), name: .macWindowDidResignKey, object: nil)
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }

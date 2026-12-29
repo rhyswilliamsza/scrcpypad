@@ -10,7 +10,7 @@ final class ClipboardSync {
     private var lastText: String?
 
     init() {
-        for name in [UIApplication.didBecomeActiveNotification, UIPasteboard.changedNotification] {
+        for name in [UIApplication.didBecomeActiveNotification, UIPasteboard.changedNotification, .macAppDidBecomeActive] {
             NotificationCenter.default.addObserver(self, selector: #selector(sendIfChanged), name: name, object: nil)
         }
     }
